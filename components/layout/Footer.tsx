@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { SITE } from '@/lib/constants';
 
 export default function Footer() {
@@ -9,24 +10,24 @@ export default function Footer() {
             <h3 className="text-white font-bold text-lg mb-3">{SITE.shortTitle}</h3>
             <p className="text-sm leading-relaxed">{SITE.description}</p>
           </div>
-          <div>
+          <nav aria-label="快速链接">
             <h3 className="text-white font-bold mb-3">快速链接</h3>
             <ul className="space-y-2 text-sm">
-              <li><a href="/quickstart" className="hover:text-white transition-colors">快速入门</a></li>
-              <li><a href="/skills" className="hover:text-white transition-colors">技能提升</a></li>
-              <li><a href="/automation" className="hover:text-white transition-colors">自动化进阶</a></li>
-              <li><a href="/interview" className="hover:text-white transition-colors">面试题库</a></li>
-              <li><a href="/tools" className="hover:text-white transition-colors">在线工具</a></li>
+              <li><Link href="/quickstart" className="hover:text-white transition-colors">快速入门</Link></li>
+              <li><Link href="/skills" className="hover:text-white transition-colors">技能提升</Link></li>
+              <li><Link href="/automation" className="hover:text-white transition-colors">自动化进阶</Link></li>
+              <li><Link href="/interview" className="hover:text-white transition-colors">面试题库</Link></li>
+              <li><Link href="/tools" className="hover:text-white transition-colors">在线工具</Link></li>
             </ul>
-          </div>
-          <div>
+          </nav>
+          <nav aria-label="关于">
             <h3 className="text-white font-bold mb-3">关于</h3>
             <ul className="space-y-2 text-sm">
-              <li><a href="/about" className="hover:text-white transition-colors">关于测跃</a></li>
+              <li><Link href="/about" className="hover:text-white transition-colors">关于测跃</Link></li>
               <li><a href="#" className="hover:text-white transition-colors">隐私政策</a></li>
               <li><a href="#" className="hover:text-white transition-colors">联系我们</a></li>
             </ul>
-          </div>
+          </nav>
         </div>
         <div className="border-t border-gray-700 mt-8 pt-6 text-center text-sm">
           <p>&copy; {new Date().getFullYear()} {SITE.shortTitle} · 从零基础到测试工程师，轻松跃迁</p>
