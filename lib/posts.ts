@@ -8,7 +8,7 @@ export interface PostFrontMatter {
   date: string;
   excerpt: string;
   tags: string[];
-  cover?: string;
+  cover: string | null;
   author?: string;
 }
 
@@ -20,7 +20,43 @@ export interface Post {
   content: string;
 }
 
+function parsePostFile(filePath: string, category: CategorySlug, slug: string): Post | null {
+  try {
+    const raw = fs.readFileSync(filePath, 'utf-8');
+    const { data, content } = matter(raw);
+    const charCount = content.replace(/\s/g, '').length;
+
+    return {
+      slug,
+      category,
+      frontMatter: {
+        title: data.title || '',
+        date: data.date || '',
+        excerpt: data.excerpt || '',
+        tags: data.tags || [],
+        cover: data.cover ?? null,
+        author: data.author || '测跃',
+      },
+      readingTime: Math.max(1, Math.ceil(charCount / 300)),
+      content,
+    };
+  } catch (e) {
+    console.warn(`Skipping malformed file: ${filePath}`, e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+function sortByDate(a: Post, b: Post): number {
+  const dateA = new Date(a.frontMatter.date).getTime();
+  const dateB = new Date(b.frontMatter.date).getTime();
+  return (isNaN(dateB) ? 0 : dateB) - (isNaN(dateA) ? 0 : dateA);
+}
+
+let _cachedPosts: Post[] | null = null;
+
 export function getAllPosts(): Post[] {
+  if (_cachedPosts) return _cachedPosts;
+
   const posts: Post[] = [];
 
   for (const cat of Object.keys(CATEGORIES) as CategorySlug[]) {
@@ -29,29 +65,14 @@ export function getAllPosts(): Post[] {
 
     const files = fs.readdirSync(dir).filter((f) => f.endsWith('.md'));
     for (const file of files) {
-      const raw = fs.readFileSync(path.join(dir, file), 'utf-8');
-      const { data, content } = matter(raw);
-      const charCount = content.replace(/\s/g, '').length;
-      posts.push({
-        slug: file.replace(/\.md$/, ''),
-        category: cat,
-        frontMatter: {
-          title: data.title || '',
-          date: data.date || '',
-          excerpt: data.excerpt || '',
-          tags: data.tags || [],
-          cover: data.cover,
-          author: data.author || '测跃',
-        },
-        readingTime: Math.max(1, Math.ceil(charCount / 300)),
-        content,
-      });
+      const slug = file.replace(/\.md$/, '');
+      const parsed = parsePostFile(path.join(dir, file), cat, slug);
+      if (parsed) posts.push(parsed);
     }
   }
 
-  return posts.sort(
-    (a, b) => new Date(b.frontMatter.date).getTime() - new Date(a.frontMatter.date).getTime()
-  );
+  _cachedPosts = posts.sort(sortByDate);
+  return _cachedPosts;
 }
 
 export function getPostsByCategory(category: CategorySlug): Post[] {
@@ -61,25 +82,7 @@ export function getPostsByCategory(category: CategorySlug): Post[] {
 export function getPostBySlug(category: CategorySlug, slug: string): Post | null {
   const filePath = path.join(process.cwd(), 'content', category, `${slug}.md`);
   if (!fs.existsSync(filePath)) return null;
-
-  const raw = fs.readFileSync(filePath, 'utf-8');
-  const { data, content } = matter(raw);
-  const charCount = content.replace(/\s/g, '').length;
-
-  return {
-    slug,
-    category,
-    frontMatter: {
-      title: data.title || '',
-      date: data.date || '',
-      excerpt: data.excerpt || '',
-      tags: data.tags || [],
-      cover: data.cover,
-      author: data.author || '测跃',
-    },
-    readingTime: Math.max(1, Math.ceil(charCount / 300)),
-    content,
-  };
+  return parsePostFile(filePath, category, slug);
 }
 
 export function getRelatedPosts(post: Post, count: number = 3): Post[] {
@@ -89,12 +92,5 @@ export function getRelatedPosts(post: Post, count: number = 3): Post[] {
 }
 
 export function getAllSlugs(): { category: CategorySlug; slug: string }[] {
-  const slugs: { category: CategorySlug; slug: string }[] = [];
-  for (const cat of Object.keys(CATEGORIES) as CategorySlug[]) {
-    const posts = getPostsByCategory(cat);
-    for (const post of posts) {
-      slugs.push({ category: cat, slug: post.slug });
-    }
-  }
-  return slugs;
+  return getAllPosts().map((p) => ({ category: p.category, slug: p.slug }));
 }

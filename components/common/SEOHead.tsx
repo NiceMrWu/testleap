@@ -4,7 +4,7 @@ import { SITE } from '@/lib/constants';
 interface SEOHeadProps {
   title: string;
   description?: string;
-  ogImage?: string;
+  ogImage?: string | null;
   url?: string;
   noIndex?: boolean;
 }
