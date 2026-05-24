@@ -1,4 +1,9 @@
 node_modules/
 .next/
+.env
 .env.local
+.env.development
+.env.production
 *.log
+*.tsbuildinfo
+.DS_Store
